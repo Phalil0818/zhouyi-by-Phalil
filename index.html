@@ -107,6 +107,7 @@ textarea::placeholder{color:rgba(255,255,255,.2)}
 .loading-dots{display:inline-block;color:var(--text2)}
 .loading-dots::after{content:'';animation:dots 1.5s steps(4,end) infinite}
 @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.disclaimer{text-align:center;color:var(--text2);font-size:.75em;margin:20px 0 10px;padding:10px;border-top:1px solid rgba(212,168,72,.1)}
 </style>
 </head>
 <body>
@@ -126,6 +127,7 @@ textarea::placeholder{color:rgba(255,255,255,.2)}
 <div class="center mt20">
 <button class="btn" id="btnNext" disabled>选择起卦方式</button>
 </div>
+<div class="disclaimer">仅供娱乐和文化体验，请勿用于重大决策</div>
 </div>
 </div>
 
@@ -147,6 +149,7 @@ textarea::placeholder{color:rgba(255,255,255,.2)}
 <div class="center mt20">
 <button class="btn btn-outline" onclick="showPage('page-question')">← 返回</button>
 </div>
+<div class="disclaimer">仅供娱乐和文化体验，请勿用于重大决策</div>
 </div>
 </div>
 
@@ -163,6 +166,7 @@ textarea::placeholder{color:rgba(255,255,255,.2)}
 <div class="interpret-btn-wrap" id="interpretBtnWrap">
 <button class="btn" id="btnInterpret" onclick="requestInterpretation()">开始解卦</button>
 </div>
+<div class="disclaimer">仅供娱乐和文化体验，请勿用于重大决策</div>
 </div>
 </div>
 
@@ -175,6 +179,7 @@ textarea::placeholder{color:rgba(255,255,255,.2)}
 <button class="btn btn-outline" onclick="showPage('page-question')">返回主页</button>
 <button class="btn btn-outline" onclick="restart()">重新占卦</button>
 </div>
+<div class="disclaimer">仅供娱乐和文化体验，请勿用于重大决策</div>
 </div>
 </div>
 </div>
