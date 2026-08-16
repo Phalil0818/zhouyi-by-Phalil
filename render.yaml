@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: zhouyi-divination
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: ""
+    startCommand: python server.py
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: 10000

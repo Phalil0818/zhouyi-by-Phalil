@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>周易占卜</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+@font-face{font-family:'seal';src:local('Kaiti SC'),local('STKaiti'),local('KaiTi'),local('serif')}
+:root{--gold:#d4a848;--gold2:#b8942e;--red:#8b2500;--red2:#c0392b;--bg:#080810;--card:#14142a;--text:#e0d5c0;--text2:#a09880;--green:#5a8a6a}
+html,body{height:100%;font-family:'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+body{background:radial-gradient(ellipse at 50% 0%,#1a1a3a 0%,var(--bg) 70%)}
+.stars{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle var(--d) infinite}
+@keyframes twinkle{0%,100%{opacity:.2}50%{opacity:.8}}
+.container{position:relative;z-index:1;max-width:800px;margin:0 auto;padding:20px;min-height:100vh}
+h1{font-family:'seal',serif;text-align:center;font-size:2.8em;color:var(--gold);text-shadow:0 0 30px rgba(212,168,72,.3);margin:30px 0 10px;letter-spacing:.15em}
+.subtitle{text-align:center;color:var(--text2);font-size:.95em;margin-bottom:40px;letter-spacing:.3em}
+.bagua-bg{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:20em;opacity:.02;pointer-events:none;z-index:0;color:var(--gold)}
+
+/* Pages - only active page is visible */
+.page{display:none}
+.page.active{display:block;animation:pageIn .5s ease forwards}
+@keyframes pageIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+.card{background:var(--card);border:1px solid rgba(212,168,72,.15);border-radius:12px;padding:30px;margin:20px 0;box-shadow:0 4px 30px rgba(0,0,0,.5)}
+.card-title{font-family:'seal',serif;color:var(--gold);font-size:1.3em;margin-bottom:15px;text-align:center}
+label{display:block;color:var(--text2);margin-bottom:8px;font-size:.9em}
+textarea{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(212,168,72,.2);border-radius:8px;padding:15px;color:var(--text);font-size:1em;resize:vertical;min-height:80px;font-family:inherit;transition:border-color .3s}
+textarea:focus{outline:none;border-color:var(--gold)}
+textarea::placeholder{color:rgba(255,255,255,.2)}
+.method-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+@media(max-width:600px){.method-grid{grid-template-columns:1fr}}
+.method-btn{background:rgba(255,255,255,.03);border:1px solid rgba(212,168,72,.2);border-radius:12px;padding:25px;cursor:pointer;transition:all .3s;text-align:center}
+.method-btn:hover{border-color:var(--gold);background:rgba(212,168,72,.05);transform:translateY(-2px);box-shadow:0 4px 20px rgba(212,168,72,.15)}
+.method-btn h3{font-family:'seal',serif;color:var(--gold);font-size:1.4em;margin-bottom:10px}
+.method-btn p{color:var(--text2);font-size:.85em;line-height:1.6}
+.btn{display:inline-block;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1a2e;border:none;border-radius:8px;padding:12px 36px;font-size:1em;font-weight:600;cursor:pointer;transition:all .3s;font-family:inherit}
+.btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(212,168,72,.3)}
+.btn:disabled{opacity:.3;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-outline{background:transparent;border:1px solid var(--gold);color:var(--gold)}
+.btn-outline:hover{background:rgba(212,168,72,.1)}
+.center{text-align:center}
+.mt20{margin-top:20px}
+
+/* Hexagram */
+.hex-display{display:flex;flex-direction:column;align-items:center;gap:4px;margin:20px 0}
+.hex-line{display:flex;justify-content:center;height:8px;width:120px;transition:all .5s}
+.hex-line.yang{gap:0}
+.hex-line.yang .seg{flex:1;background:var(--gold);border-radius:2px}
+.hex-line.yin{gap:16px}
+.hex-line.yin .seg{flex:1;background:var(--gold);border-radius:2px}
+.hex-line.changing .seg{background:var(--red2)!important}
+.hex-line.changing{box-shadow:0 0 8px rgba(192,57,43,.4)}
+.hex-label{font-size:.75em;color:var(--text2);margin-top:2px}
+.hex-name{font-family:'seal',serif;font-size:1.6em;color:var(--gold);margin:10px 0}
+.hex-group{text-align:center;margin:15px 0}
+.hex-group-title{font-size:.85em;color:var(--text2);margin-bottom:8px}
+
+/* Meihua animation */
+.calc-step{opacity:0;transform:translateY(15px);transition:all .6s ease;margin:12px 0;padding:15px 20px;background:rgba(255,255,255,.02);border-radius:8px;border-left:2px solid rgba(212,168,72,.2);font-size:.95em;color:var(--text2)}
+.calc-step.show{opacity:1;transform:translateY(0)}
+.calc-step .hl{color:var(--gold);font-weight:600}
+.calc-step .formula{font-family:'seal',serif;font-size:1.05em;color:var(--text);margin-top:6px}
+.calc-step.highlight{border-left-color:var(--gold);background:rgba(212,168,72,.05)}
+.calc-step .trigram-reveal{font-size:2.5em;color:var(--gold);text-shadow:0 0 20px rgba(212,168,72,.3);margin:8px 0;text-align:center}
+.calc-step .hex-result{font-family:'seal',serif;font-size:1.5em;color:var(--gold);text-align:center;margin:10px 0;text-shadow:0 0 15px rgba(212,168,72,.3)}
+
+/* Liuyao coins */
+.coin{display:inline-block;width:50px;height:50px;border-radius:50%;margin:0 8px;font-size:1.2em;line-height:50px;text-align:center;font-weight:bold}
+.coin.heads{background:linear-gradient(135deg,#d4a848,#f0d080);color:#2a1a00;box-shadow:0 0 15px rgba(212,168,72,.4)}
+.coin.tails{background:linear-gradient(135deg,#666,#999);color:#222;box-shadow:0 0 10px rgba(100,100,100,.3)}
+.coin.flipping{animation:coinFlip .6s ease-in-out}
+@keyframes coinFlip{0%{transform:rotateY(0) scale(1)}50%{transform:rotateY(900deg) scale(1.2)}100%{transform:rotateY(1800deg) scale(1)}}
+
+/* Result */
+.result-block{margin:25px 0;padding:20px;background:rgba(255,255,255,.02);border-radius:10px;border-left:3px solid var(--gold)}
+.result-block h4{font-family:'seal',serif;color:var(--gold);margin-bottom:12px;font-size:1.1em}
+.result-block p{line-height:1.8;color:var(--text);font-size:.95em}
+.result-block .classical{font-family:'seal',serif;color:#c8b888;font-size:1.05em;line-height:2;padding:10px 15px;background:rgba(212,168,72,.05);border-radius:6px;margin:10px 0}
+.result-block .advice{color:var(--green);line-height:2}
+.result-block .ai-text{white-space:pre-line;line-height:2}
+.wuxing-table{width:100%;border-collapse:collapse;margin:15px 0}
+.wuxing-table td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.05);font-size:.9em}
+.wuxing-table td:first-child{color:var(--text2);width:30%}
+.wuxing-table td:last-child{color:var(--text)}
+.tag{display:inline-block;padding:3px 10px;border-radius:4px;font-size:.8em;margin:2px}
+.tag-metal{background:rgba(200,200,200,.15);color:#ccc}
+.tag-wood{background:rgba(90,160,90,.15);color:#7ab87a}
+.tag-water{background:rgba(80,120,200,.15);color:#7aa8d8}
+.tag-fire{background:rgba(200,80,60,.15);color:#d87a6a}
+.tag-earth{background:rgba(180,160,100,.15);color:#c8b878}
+.divination-info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
+@media(max-width:500px){.divination-info{grid-template-columns:1fr}}
+.divination-info .info-item{padding:8px 12px;background:rgba(255,255,255,.03);border-radius:6px}
+.divination-info .info-label{font-size:.75em;color:var(--text2)}
+.divination-info .info-value{font-size:.95em;color:var(--gold);margin-top:3px}
+.yao-list{margin:10px 0}
+.yao-item{padding:8px 12px;margin:4px 0;border-radius:6px;font-size:.9em;line-height:1.6}
+.yao-item.moving{background:rgba(192,57,43,.1);border-left:3px solid var(--red2)}
+.yao-item .yao-label{color:var(--text2);font-size:.8em}
+.yao-item .yao-text{color:var(--text);margin-top:3px}
+.progress-bar{width:100%;height:2px;background:rgba(255,255,255,.05);border-radius:1px;margin:20px 0}
+.progress-bar .fill{height:100%;background:var(--gold);border-radius:1px;transition:width .5s ease;width:0}
+.interpret-btn-wrap{text-align:center;margin-top:30px;display:none}
+.interpret-btn-wrap.show{display:block;animation:pageIn .6s ease forwards}
+.loading-dots{display:inline-block;color:var(--text2)}
+.loading-dots::after{content:'';animation:dots 1.5s steps(4,end) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="bagua-bg">☯</div>
+<div class="container">
+<h1>周易占卜</h1>
+<p class="subtitle">观天地之道 · 察万物之理</p>
+
+<!-- PAGE 1: Question -->
+<div class="page active" id="page-question">
+<div class="card">
+<div class="card-title">请问所求何事</div>
+<p style="color:var(--text2);font-size:.85em;text-align:center;margin-bottom:20px">静心凝神，默念所问之事，然后写下您的问题</p>
+<label>所占之事</label>
+<textarea id="question" placeholder="请输入您要占卜的事情..." rows="3"></textarea>
+<div class="center mt20">
+<button class="btn" id="btnNext" disabled>选择起卦方式</button>
+</div>
+</div>
+</div>
+
+<!-- PAGE 2: Method -->
+<div class="page" id="page-method">
+<div class="card">
+<div class="card-title">选择起卦方式</div>
+<p style="color:var(--text2);font-size:.85em;text-align:center;margin-bottom:5px">所问之事：<span id="showQ" style="color:var(--gold)"></span></p>
+<div class="method-grid">
+<div class="method-btn" onclick="selectMethod('meihua')">
+<h3>梅花易数</h3>
+<p>以时间起卦，取天地之数<br>适宜占测<b>小事、近期之事</b><br>如：日常决策、短期运势、人际小事宜</p>
+</div>
+<div class="method-btn" onclick="selectMethod('liuyao')">
+<h3>六爻神卦</h3>
+<p>三枚铜钱，六次成卦<br>适宜占测<b>大事、长远之事</b><br>如：事业抉择、婚姻感情、重大投资</p>
+</div>
+</div>
+<div class="center mt20">
+<button class="btn btn-outline" onclick="showPage('page-question')">← 返回</button>
+</div>
+</div>
+</div>
+
+<!-- PAGE 3: Animation -->
+<div class="page" id="page-animation">
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+<button class="btn btn-outline" style="padding:6px 14px;font-size:.8em" onclick="showPage('page-question')">← 返回主页</button>
+<div class="card-title" id="animTitle" style="margin:0">起卦中</div>
+<div style="width:80px"></div>
+</div>
+<div class="progress-bar"><div class="fill" id="progressFill"></div></div>
+<div id="animArea" style="min-height:300px;margin:20px 0"></div>
+<div class="interpret-btn-wrap" id="interpretBtnWrap">
+<button class="btn" id="btnInterpret" onclick="requestInterpretation()">开始解卦</button>
+</div>
+</div>
+</div>
+
+<!-- PAGE 4: Interpretation -->
+<div class="page" id="page-interpret">
+<div class="card">
+<div class="card-title" id="resultTitle">卦象解读</div>
+<div id="resultContent"></div>
+<div class="center" style="margin-top:30px;display:flex;gap:12px;justify-content:center">
+<button class="btn btn-outline" onclick="showPage('page-question')">返回主页</button>
+<button class="btn btn-outline" onclick="restart()">重新占卦</button>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+// ===== STARS =====
+(function(){var c=document.getElementById('stars');for(var i=0;i<80;i++){var s=document.createElement('div');s.className='star';var d=2+Math.random()*4;s.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;width:'+(1+Math.random()*2)+'px;height:'+(1+Math.random()*2)+'px;--d:'+d+'s;animation-delay:'+Math.random()*3+'s';c.appendChild(s)}})();
+
+// ===== PAGE NAVIGATION =====
+function showPage(id){
+  var pages=document.querySelectorAll('.page');
+  for(var i=0;i<pages.length;i++){pages[i].classList.remove('active')}
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ===== LUNAR CALENDAR =====
+var LUNAR_INFO=[0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x05ac0,0x0ab60,0x096d5,0x092e0,0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,0x092e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a4d0,0x0d150,0x0f252,0x0d520];
+var TG='甲乙丙丁戊己庚辛壬癸',DZ='子丑寅卯辰巳午未申酉戌亥';
+var MONTH_CN=['正','二','三','四','五','六','七','八','九','十','冬','腊'];
+var DAY_CN=['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+var SHICHEN=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+var SHICHEN_DETAIL=['23:00~01:00','01:00~03:00','03:00~05:00','05:00~07:00','07:00~09:00','09:00~11:00','11:00~13:00','13:00~15:00','15:00~17:00','17:00~19:00','19:00~21:00','21:00~23:00'];
+
+function lYearDays(y){var s=348;for(var i=0x8000;i>0x8;i>>=1)s+=(LUNAR_INFO[y-1900]&i)?1:0;return s+leapDays(y)}
+function leapMonth(y){return LUNAR_INFO[y-1900]&0xf}
+function leapDays(y){if(leapMonth(y))return(LUNAR_INFO[y-1900]&0x10000)?30:29;return 0}
+function monthDays(y,m){return(LUNAR_INFO[y-1900]&(0x10000>>m))?30:29}
+function solarToLunar(yy,mm,dd){
+  var base=new Date(1900,0,31),obj=new Date(yy,mm-1,dd);
+  var offset=Math.round((obj-base)/86400000);
+  var y=1900,temp=0;
+  for(;y<2101&&offset>0;y++){temp=lYearDays(y);offset-=temp}
+  if(offset<0){offset+=temp;y--}
+  var m=1,leap=leapMonth(y),isLeap=false;
+  for(;m<13&&offset>0;m++){
+    if(leap>0&&m===(leap+1)&&!isLeap){--m;isLeap=true;temp=leapDays(y)}
+    else{temp=monthDays(y,m)}
+    if(isLeap&&m===(leap+1))isLeap=false;
+    offset-=temp;
+  }
+  if(offset===0&&leap>0&&m===leap+1){if(isLeap)isLeap=false;else{--m;isLeap=true}}
+  if(offset<0){offset+=temp;--m}
+  return{year:y,month:m,day:offset+1,isLeap};
+}
+function getYearZhi(y){return((y-4)%12+12)%12}
+function getHourZhi(h){if(h===23||h===0)return 0;return Math.floor((h+1)/2)}
+function lunarYearGZ(y){return TG[(y-4)%10]+DZ[(y-4)%12]}
+
+// ===== TRIGRAMS =====
+var TRIGRAMS=[
+  {name:'乾',nature:'天',wuxing:'金',index:0,lines:[1,1,1],symbol:'☰'},
+  {name:'兑',nature:'泽',wuxing:'金',index:1,lines:[1,1,0],symbol:'☱'},
+  {name:'离',nature:'火',wuxing:'火',index:2,lines:[1,0,1],symbol:'☲'},
+  {name:'震',nature:'雷',wuxing:'木',index:3,lines:[1,0,0],symbol:'☳'},
+  {name:'巽',nature:'风',wuxing:'木',index:4,lines:[0,1,1],symbol:'☴'},
+  {name:'坎',nature:'水',wuxing:'水',index:5,lines:[0,1,0],symbol:'☵'},
+  {name:'艮',nature:'山',wuxing:'土',index:6,lines:[0,0,1],symbol:'☶'},
+  {name:'坤',nature:'地',wuxing:'土',index:7,lines:[0,0,0],symbol:'☷'}
+];
+var TLM={};
+for(var ti=0;ti<8;ti++)TLM[TRIGRAMS[ti].lines.join('')]=TRIGRAMS[ti];
+function linesToTri(a,b,c){return TLM[''+a+b+c]}
+
+// ===== 64 HEXAGRAMS =====
+var RAW=[
+['乾',0,0,'元亨利贞。','天行健，君子以自强不息。','潜龙勿用。','见龙在田，利见大人。','君子终日乾乾，夕惕若厉，无咎。','或跃在渊，无咎。','飞龙在天，利见大人。','亢龙有悔。'],
+['坤',7,7,'元亨，利牝马之贞。君子有攸往，先迷后得主。','地势坤，君子以厚德载物。','履霜，坚冰至。','直方大，不习无不利。','含章可贞，或从王事，无成有终。','括囊，无咎无誉。','黄裳，元吉。','龙战于野，其血玄黄。'],
+['屯',5,3,'元亨利贞，勿用有攸往，利建侯。','云雷屯，君子以经纶。','磐桓，利居贞，利建侯。','屯如邅如，乘马班如，匪寇婚媾。','即鹿无虞，惟入于林中。','乘马班如，求婚媾，往吉无不利。','屯其膏，小贞吉，大贞凶。'],
+['蒙',6,5,'亨。匪我求童蒙，童蒙求我。','山下出泉，蒙，君子以果行育德。','发蒙，利用刑人。','包蒙，吉。纳妇，吉。子克家。','勿用取女，见金夫，不有躬。','困蒙，吝。','童蒙，吉。','击蒙，不利为寇，利御寇。'],
+['需',5,0,'有孚，光亨贞吉。利涉大川。','云上于天，需，君子以饮食宴乐。','需于郊，利用恒，无咎。','需于沙，小有言，终吉。','需于泥，致寇至。','需于血，出自穴。','需于酒食，贞吉。','入于穴，有不速之客三人来，敬之终吉。'],
+['讼',0,5,'有孚窒惕，中吉，终凶。','天与水违行，讼，君子以作事谋始。','不永所事，小有言，终吉。','不克讼，归而逋，其邑人三百户无眚。','食旧德，贞厉，终吉。','不克讼，复即命渝，安贞吉。','讼，元吉。','或锡之鞶带，终朝三褫之。'],
+['师',7,5,'贞，丈人吉，无咎。','地中有水，师，君子以容民畜众。','师出以律，否臧凶。','在师中吉，无咎，王三锡命。','师或舆尸，凶。','师左次，无咎。','田有禽，利执言，无咎。','大君有命，开国承家，小人勿用。'],
+['比',5,7,'吉。原筮元永贞，无咎。','地上有水，比，先王以建万国亲诸侯。','有孚比之，无咎。','比之自内，贞吉。','比之匪人。','外比之，贞吉。','显比，王用三驱，失前禽，邑人不诫，吉。','比之无首，凶。'],
+['小畜',4,0,'亨。密云不雨，自我西郊。','风行天上，小畜，君子以懿文德。','复自道，何其咎，吉。','牵复，吉。','舆说辐，夫妻反目。','有孚，血去惕出，无咎。','有孚挛如，富以其邻。','既雨既处，尚德载，妇贞厉。'],
+['履',0,1,'履虎尾，不咥人，亨。','上天下泽，履，君子以辨上下定民志。','素履往，无咎。','履道坦坦，幽人贞吉。','眇能视，跛能履，履虎尾咥人，凶。','履虎尾，愬愬终吉。','夬履，贞厉。','视履考祥，其旋元吉。'],
+['泰',7,0,'小往大来，吉亨。','天地交，泰，后以财成天地之道。','拔茅茹以其汇，征吉。','包荒，用冯河，不遐遗。','无平不陂，无往不复，艰贞无咎。','翩翩不富以其邻，不戒以孚。','帝乙归妹，以祉元吉。','城复于隍，勿用师，自邑告命，贞吝。'],
+['否',0,7,'否之匪人，不利君子贞。','天地不交，否，君子以俭德辟难。','拔茅茹以其汇，贞吉亨。','包承，小人吉，大人否亨。','包羞。','有命无咎，畴离祉。','休否，大人吉。','倾否，先否后喜。'],
+['同人',0,2,'同人于野，亨。利涉大川。','天与火，同人，君子以类族辨物。','同人于门，无咎。','同人于宗，吝。','伏戎于莽，升其高陵，三岁不兴。','乘其墉，弗克攻，吉。','同人先号咷而后笑，大师克相遇。','同人于郊，无悔。'],
+['大有',2,0,'元亨。','火在天上，大有，君子以遏恶扬善顺天休命。','无交害，匪咎，艰则无咎。','大车以载，有攸往，无咎。','公用亨于天子，小人弗克。','匪其彭，无咎。','厥孚交如，威如，吉。','自天佑之，吉无不利。'],
+['谦',7,6,'亨，君子有终。','地中有山，谦，君子以裒多益寡。','谦谦君子，用涉大川，吉。','鸣谦，贞吉。','劳谦，君子有终，吉。','无不利，撝谦。','不富以其邻，利用侵伐，无不利。','鸣谦，利用行师征邑国。'],
+['豫',3,7,'利建侯行师。','雷出地奋，豫，先王以作乐崇德。','鸣豫，凶。','介于石，不终日，贞吉。','盱豫，悔。迟有悔。','由豫，大有得。勿疑，朋盍簪。','贞疾，恒不死。','冥豫成，有渝无咎。'],
+['随',1,3,'元亨利贞，无咎。','泽中有雷，随，君子以向晦入宴息。','官有渝，贞吉。出门交有功。','系小子，失丈夫。','系丈夫，失小子。随有求得，利居贞。','随有获，贞凶。有孚在道，以明何咎。','孚于嘉，吉。','拘系之，乃从维之，王用亨于西山。'],
+['蛊',6,4,'元亨，利涉大川。先甲三日，后甲三日。','山下有风，蛊，君子以振民育德。','干父之蛊，有子，考无咎，厉终吉。','干母之蛊，不可贞。','干父之蛊，小有悔，无大咎。','裕父之蛊，往见吝。','干父之蛊，用誉。','不事王侯，高尚其事。'],
+['临',7,1,'元亨利贞。至于八月有凶。','泽上有地，临，君子以教思无穷容保民无疆。','咸临，贞吉。','甘临，吉无不利。','甘临，无攸利。既忧之，无咎。','至临，无咎。','知临，大君之宜，吉。','敦临，吉无咎。'],
+['观',4,7,'盥而不荐，有孚颙若。','风行地上，观，先王以省方观民设教。','童观，小人无咎，君子吝。','窥观，利女贞。','观我生，进退。','观国之光，利用宾于王。','观我生，君子无咎。','观其生，君子无咎。'],
+['噬嗑',2,3,'亨，利用狱。','雷电噬嗑，先王以明罚敕法。','屦校灭趾，无咎。','噬肤灭鼻，无咎。','噬腊肉，遇毒，小吝无咎。','噬干胏，得金矢，利艰贞，吉。','噬干肉，得黄金，贞厉无咎。','何校灭耳，凶。'],
+['贲',6,2,'亨，小利有攸往。','山下有火，贲，君子以明庶政无敢折狱。','贲其趾，舍车而徒。','贲其须。','贲如濡如，永贞吉。','贲如皤如，白马翰如，匪寇婚媾。','贲于丘园，束帛戋戋，吝终吉。','白贲，无咎。'],
+['剥',6,7,'不利有攸往。','山附于地，剥，上以厚下安宅。','剥床以足，蔑贞凶。','剥床以辨。','剥之，无咎。','剥床以肤，凶。','贯鱼以宫人宠，无不利。','硕果不食，君子得舆，小人剥庐。'],
+['复',7,3,'亨。出入无疾，朋来无咎。反复其道，七日来复。','雷在地中，复，先王以至日闭关。','不远复，无祗悔，元吉。','休复，吉。','频复，厉无咎。','中行独复。','敦复，无悔。','迷复，凶，有灾眚。'],
+['无妄',0,3,'元亨利贞。其匪正有眚，不利有攸往。','天下雷行，物与无妄，先王以茂对时育万物。','无妄，往吉。','不耕获，不菑畬，则利有攸往。','无妄之灾，或系之牛，行人之得，邑人之灾。','可贞，无咎。','无妄之疾，勿药有喜。','无妄行，有眚，无攸利。'],
+['大畜',6,0,'利贞，不家食吉，利涉大川。','天在山中，大畜，君子以多识前言往行以畜其德。','有厉利已。','舆说辐。','良马逐，利艰贞。曰闲舆卫，利有攸往。','童牛之牿，元吉。','豶豕之牙，吉。','何天之衢，亨。'],
+['颐',6,3,'贞吉。观颐，自求口实。','山下有雷，颐，君子以慎言语节饮食。','舍尔灵龟，观我朵颐，凶。','颠颐，拂经于丘颐，征凶。','拂颐，贞凶，十年勿用，无攸利。','颠颐，吉。虎视眈眈，其欲逐逐，无咎。','拂经，居贞吉，不可涉大川。','由颐，厉吉，利涉大川。'],
+['大过',1,4,'栋桡，利有攸往，亨。','泽灭木，大过，君子以独立不惧遁世无闷。','藉用白茅，无咎。','枯杨生稊，老夫得其女妻，无不利。','栋桡，凶。','栋隆，吉。有它吝。','枯杨生华，老妇得其士夫，无咎无誉。','过涉灭顶，凶，无咎。'],
+['坎',5,5,'习坎，有孚，维心亨，行有尚。','水洊至，习坎，君子以常德行习教事。','习坎，入于坎窞，凶。','坎有险，求小得。','来之坎坎，险且枕，入于坎窞，勿用。','樽酒簋贰，用缶，纳约自牖，终无咎。','坎不盈，祗既平，无咎。','系用徽纆，寘于丛棘，三岁不得，凶。'],
+['离',2,2,'利贞，亨。畜牝牛，吉。','明两作，离，大人以继明照于四方。','履错然，敬之无咎。','日昃之离，不鼓缶而歌，则大耋之嗟，凶。','黄离，元吉。','突如其来如，焚如，死如，弃如。','出涕沱若，戚嗟若，吉。','王用出征，有嘉折首，获匪其丑，无咎。'],
+['咸',1,6,'亨，利贞，取女吉。','山上有泽，咸，君子以虚受人。','咸其拇。','咸其腓，凶，居吉。','咸其股，执其随，往吝。','贞吉悔亡，憧憧往来，朋从尔思。','咸其脢，无悔。','咸其辅颊舌。'],
+['恒',3,4,'亨，无咎，利贞，利有攸往。','雷风恒，君子以立不易方。','浚恒，贞凶，无攸利。','悔亡。','不恒其德，或承之羞，贞吝。','田无禽。','恒其德，贞，妇人吉，夫子凶。','振恒，凶。'],
+['遁',0,6,'亨，小利贞。','天下有山，遁，君子以远小人不恶而严。','遁尾，厉，勿用有攸往。','执之用黄牛之革，莫之胜说。','系遁，有疾厉，畜臣妾吉。','好遁，君子吉，小人否。','嘉遁，贞吉。','肥遁，无不利。'],
+['大壮',3,0,'利贞。','雷在天上，大壮，君子以非礼弗履。','壮于趾，征凶有孚。','贞吉。','小人用壮，君子用罔。','贞吉悔亡，藩决不羸，壮于大舆之輹。','丧羊于易，无悔。','羝羊触藩，不能退不能遂，无攸利，艰则吉。'],
+['晋',2,7,'康侯用锡马蕃庶，昼日三接。','明出地上，晋，君子以自昭明德。','晋如摧如，贞吉。罔孚裕，无咎。','晋如愁如，贞吉。受兹介福，于其王母。','众允，悔亡。','晋如鼫鼠，贞厉。','悔亡，失得勿恤，往吉无不利。','晋其角，维用伐邑，厉吉无咎，贞吝。'],
+['明夷',7,2,'利艰贞。','明入地中，明夷，君子以莅众用晦而明。','明夷于飞，垂其翼。君子于行，三日不食。','明夷，夷于左股，用拯马壮，吉。','明夷于南狩，得其大首，不可疾贞。','入于左腹，获明夷之心，于出门庭。','箕子之明夷，利贞。','不明晦，初登于天，后入于地。'],
+['家人',4,2,'利女贞。','风自火出，家人，君子以言有物而行有恒。','闲有家，悔亡。','无攸遂，在中馈，贞吉。','家人嗃嗃，悔厉吉。妇子嘻嘻，终吝。','富家，大吉。','王假有家，勿恤，吉。','有孚威如，终吉。'],
+['睽',2,1,'小事吉。','上火下泽，睽，君子以同而异。','悔亡。丧马勿逐自复。见恶人无咎。','遇主于巷，无咎。','见舆曳，其牛掣，其人天且劓，无初有终。','睽孤，遇元夫交孚，厉无咎。','悔亡。厥宗噬肤，往何咎。','睽孤，见豕负涂，载鬼一车，先张之弧后说之弧，匪寇婚媾，往遇雨则吉。'],
+['蹇',5,6,'利西南，不利东北。利见大人，贞吉。','山上有水，蹇，君子以反身修德。','往蹇来誉。','王臣蹇蹇，匪躬之故。','往蹇来反。','往蹇来连。','大蹇朋来。','往蹇来硕，吉。利见大人。'],
+['解',3,5,'利西南，无所往，其来复吉。有攸往，夙吉。','雷雨作，解，君子以赦过宥罪。','无咎。','田获三狐，得黄矢，贞吉。','负且乘，致寇至，贞吝。','解而拇，朋至斯孚。','君子维有解，吉。有孚于小人。','公用射隼于高墉之上，获之无不利。'],
+['损',6,1,'有孚，元吉，无咎，可贞，利有攸往。','山下有泽，损，君子以惩忿窒欲。','已事遄往，无咎，酌损之。','三人行则损一人，一人行则得其友。','三人行则损一人，一人行则得其友。','损其疾，使遄有喜，无咎。','或益之十朋之龟，弗克违，元吉。','弗损益之，无咎，贞吉，利有攸往。'],
+['益',4,3,'利有攸往，利涉大川。','风雷益，君子以见善则迁有过则改。','利用为大作，元吉，无咎。','或益之十朋之龟，弗克违，永贞吉。','益之用凶事，无咎。有孚中行，告公用圭。','中行告公从，利用为依迁国。','有孚惠心，勿问元吉，有孚惠我德。','莫益之，或击之，立心勿恒，凶。'],
+['夬',1,0,'扬于王庭，孚号有厉，告自邑，不利即戎，利有攸往。','泽上于天，夬，君子以施禄及下居德则忌。','壮于前趾，往不胜为咎。','惕号，莫夜有戎，勿恤。','壮于頄，有凶。君子夬夬独行，遇雨若濡有愠，无咎。','臀无肤，其行次且。牵羊悔亡，闻言不信。','中行无咎。','无号，终有凶。'],
+['姤',0,4,'女壮，勿用取女。','天下有风，姤，后以施命诰四方。','系于金柅，贞吉。有攸往，见凶。','包有鱼，无咎，不利宾。','臀无肤，其行次且，厉无大咎。','包无鱼，起凶。','以杞包瓜，含章，有陨自天。','姤其角，吝，无咎。'],
+['萃',1,7,'亨。王假有庙，利见大人，亨，利贞。','泽上于地，萃，君子以除戎器戒不虞。','有孚不终，乃乱乃萃。若号一握为笑，勿恤，往无咎。','引吉，无咎。孚乃利用禴。','萃如嗟如，无攸利，往无咎。','大吉，无咎。','萃有位，无咎。匪孚，元永贞，悔亡。','赍咨涕洟，无咎。'],
+['升',7,4,'元亨，用见大人，勿恤，南征吉。','地中生木，升，君子以顺德积小以高大。','允升，大吉。','孚乃利用禴，无咎。','升虚邑。','王用亨于岐山，吉，无咎。','贞吉，升阶。','冥升，利于不息之贞。'],
+['困',1,5,'亨，贞大人吉，无咎。有言不信。','泽无水，困，君子以致命遂志。','臀困于株木，入于幽谷，三岁不觌。','困于酒食，朱绂方来，利用享祀。','困于石，据于蒺藜，入于其宫不见其妻，凶。','来徐徐，困于金车，吝有终。','劓刖，困于赤绂，乃徐有说，利用祭祀。','困于葛藟，于臲卼，曰动悔有悔，征吉。'],
+['井',5,4,'改邑不改井，无丧无得，往来井井。','木上有水，井，君子以劳民劝相。','井泥不食，旧井无禽。','井谷射鲋，瓮敝漏。','井渫不食，为我心恻，可用汲。王明并受其福。','井甃，无咎。','井冽寒泉，食。','井收勿幕，有孚元吉。'],
+['革',1,2,'已日乃孚，元亨利贞，悔亡。','泽中有火，革，君子以治历明时。','巩用黄牛之革。','已日乃革之，征吉无咎。','征凶贞厉。革言三就，有孚。','悔亡，有孚改命，吉。','大人虎变，未占有孚。','君子豹变，小人革面，征凶居贞吉。'],
+['鼎',2,4,'元吉，亨。','木上有火，鼎，君子以正位凝命。','鼎颠趾，利出否。得妾以其子，无咎。','鼎有实，我仇有疾，不我能即，吉。','鼎耳革，其行塞。雉膏不食，方雨亏悔，终吉。','鼎折足，覆公餗，其形渥，凶。','鼎黄耳金铉，利贞。','鼎玉铉，大吉，无不利。'],
+['震',3,3,'亨。震来虩虩，笑言哑哑。震惊百里，不丧匕鬯。','洊雷震，君子以恐惧修省。','震来虩虩，后笑言哑哑，吉。','震来厉，亿丧贝，跻于九陵，勿逐七日得。','震苏苏，震行无眚。','震遂泥。','震往来厉，亿无丧有事。','震索索，视矍矍，征凶。震不于其躬于其邻，无咎。'],
+['艮',6,6,'艮其背，不获其身。行其庭，不见其人，无咎。','兼山艮，君子以思不出其位。','艮其趾，无咎，利永贞。','艮其腓，不拯其随，其心不快。','艮其限，列其夤，厉薰心。','艮其身，无咎。','艮其辅，言有序，悔亡。','敦艮，吉。'],
+['渐',4,6,'女归吉，利贞。','山上有木，渐，君子以居贤德善俗。','鸿渐于干，小子厉有言，无咎。','鸿渐于磐，饮食衎衎，吉。','鸿渐于陆，夫征不复，妇孕不育，凶。利御寇。','鸿渐于木，或得其桷，无咎。','鸿渐于陵，妇三岁不孕，终莫之胜，吉。','鸿渐于陆，其羽可用为仪，吉。'],
+['归妹',3,1,'征凶，无攸利。','泽上有雷，归妹，君子以永终知敝。','归妹以娣，跛能履，征吉。','眇能视，利幽人之贞。','归妹以须，反归以娣。','归妹愆期，迟归有时。','帝乙归妹，其君之袂不如其娣之袂良。月几望，吉。','女承筐无实，士刲羊无血，无攸利。'],
+['丰',3,2,'亨，王假之。勿忧，宜日中。','雷电皆至，丰，君子以折狱致刑。','遇其配主，虽旬无咎，往有尚。','丰其蔀，日中见斗，往得疑疾。有孚发若，吉。','丰其沛，日中见沫，折其右肱，无咎。','丰其蔀，日中见斗，遇其夷主，吉。','来章，有庆誉，吉。','丰其屋，蔀其家，窥其户，阒其无人，三岁不觌，凶。'],
+['旅',2,6,'小亨，旅贞吉。','山上有火，旅，君子以明慎用刑而不留狱。','旅琐琐，斯其所取灾。','旅即次，怀其资，得童仆贞。','旅焚其次，丧其童仆，贞厉。','旅于处，得其资斧，我心不快。','射雉一矢亡，终以誉命。','鸟焚其巢，旅人先笑后号咷，丧牛于易，凶。'],
+['巽',4,4,'小亨，利有攸往，利见大人。','随风巽，君子以申命行事。','进退，利武人之贞。','巽在床下，用史巫纷若，吉无咎。','频巽，吝。','悔亡，田获三品。','贞吉悔亡，无不利。无初有终，先庚三日，后庚三日，吉。','巽在床下，丧其资斧，贞凶。'],
+['兑',1,1,'亨，利贞。','丽泽兑，君子以朋友讲习。','和兑，吉。','孚兑，吉，悔亡。','来兑，凶。','商兑未宁，介疾有喜。','孚于剥，有厉。','引兑。'],
+['涣',4,5,'亨。王假有庙，利涉大川，利贞。','风行水上，涣，先王以享于帝立庙。','用拯马壮，吉。','涣奔其机，悔亡。','涣其躬，无悔。','涣其群，元吉。涣有丘，匪夷所思。','涣汗其大号，涣王居，无咎。','涣其血去逖出，无咎。'],
+['节',5,1,'亨。苦节不可贞。','泽上有水，节，君子以制数度议德行。','不出户庭，无咎。','不出门庭，凶。','不节若，则嗟若，无咎。','安节，亨。','甘节，吉，往有尚。','苦节，贞凶，悔亡。'],
+['中孚',4,1,'豚鱼吉，利涉大川，利贞。','泽上有风，中孚，君子以议狱缓死。','虞吉，有它不燕。','鸣鹤在阴，其子和之。我有好爵，吾与尔靡之。','得敌，或鼓或罢，或泣或歌。','月几望，马匹亡，无咎。','有孚挛如，无咎。','翰音登于天，贞凶。'],
+['小过',3,6,'亨，利贞。可小事，不可大事。飞鸟遗之音，不宜上宜下，大吉。','山上有雷，小过，君子以行过乎恭丧过乎哀用过乎俭。','飞鸟以凶。','过其祖，遇其妣。不及其君，遇其臣，无咎。','弗过防之，从或戕之，凶。','无咎，弗过遇之。往厉必戒，勿用永贞。','密云不雨，自我西郊。公弋取彼在穴。','弗遇过之，飞鸟离之，凶，是谓灾眚。'],
+['既济',5,2,'亨小，利贞。初吉终乱。','水在火上，既济，君子以思患而预防之。','曳其轮，濡其尾，无咎。','妇丧其茀，勿逐，七日得。','高宗伐鬼方，三年克之，小人勿用。','繻有衣袽，终日戒。','东邻杀牛，不如西邻之禴祭，实受其福。','濡其首，厉。'],
+['未济',2,5,'亨，小狐汔济，濡其尾，无攸利。','火在水上，未济，君子以慎辨物居方。','濡其尾，吝。','曳其轮，贞吉。','未济征凶，利涉大川。','贞吉悔亡，志行也。','贞吉无悔，君子之光有孚，吉。','有孚于饮酒，无咎。濡其首，有孚失是。']
+];
+
+var HEXAGRAMS=[];
+for(var hi=0;hi<64;hi++){var r=RAW[hi];HEXAGRAMS.push({id:hi+1,name:r[0],upper:r[1],lower:r[2],guaCi:r[3],xiang:r[4],yao:[r[5],r[6],r[7],r[8],r[9],r[10]]})}
+var HLK={};for(var hi=0;hi<64;hi++)HLK[HEXAGRAMS[hi].upper*8+HEXAGRAMS[hi].lower]=hi;
+function getHex(u,l){return HEXAGRAMS[HLK[u*8+l]]}
+function getHexById(id){return HEXAGRAMS[id-1]}
+function getLines(hex){var u=TRIGRAMS[hex.upper].lines,l=TRIGRAMS[hex.lower].lines;return[l[0],l[1],l[2],u[0],u[1],u[2]]}
+function linesToHexIdx(ls){var lt=linesToTri(ls[0],ls[1],ls[2]),ut=linesToTri(ls[3],ls[4],ls[5]);return HLK[ut.index*8+lt.index]}
+function getMutual(hex){var ls=getLines(hex);var lt=linesToTri(ls[1],ls[2],ls[3]),ut=linesToTri(ls[2],ls[3],ls[4]);return getHex(ut.index,lt.index)}
+function getChanged(hex,m){var ls=getLines(hex);ls[m-1]=ls[m-1]?0:1;return getHexById(linesToHexIdx(ls)+1)}
+function getChangedMulti(hex,ms){var ls=getLines(hex);for(var i=0;i<ms.length;i++)ls[ms[i]-1]=ls[ms[i]-1]?0:1;return getHexById(linesToHexIdx(ls)+1)}
+
+// ===== WUXING =====
+var WX=['金','水','木','火','土'];
+function wxRel(a,b){if(a===b)return'比和';var ai=WX.indexOf(a),bi=WX.indexOf(b),d=(bi-ai+5)%5;if(d===1)return a+'生'+b;if(d===2)return a+'克'+b;if(d===3)return b+'生'+a;if(d===4)return b+'克'+a;return'比和'}
+function wxTag(w){var c={'金':'metal','木':'wood','水':'water','火':'fire','土':'earth'};return'<span class="tag tag-'+c[w]+'">'+w+'</span>'}
+
+// ===== RENDER HEX =====
+function renderHex(lines,movs,small){
+  var w=small?80:120,h=small?5:8;
+  var s='<div class="hex-display">';
+  for(var i=5;i>=0;i--){
+    var isM=movs&&movs.indexOf(i+1)>=0,type=lines[i]?'yang':'yin';
+    var cls='hex-line '+type+(isM?' changing':'');
+    if(lines[i])s+='<div class="'+cls+'" style="width:'+w+'px;height:'+h+'px"><div class="seg"></div></div>';
+    else s+='<div class="'+cls+'" style="width:'+w+'px;height:'+h+'px"><div class="seg"></div><div class="seg"></div></div>';
+  }
+  return s+'</div>';
+}
+
+// ===== STATE =====
+var currentQuestion='',currentMethod='',currentResult=null;
+var qInput=document.getElementById('question');
+var btnNext=document.getElementById('btnNext');
+
+// REQUIREMENT: Button disabled until question entered
+qInput.addEventListener('input',function(){
+  btnNext.disabled=qInput.value.trim().length===0;
+});
+btnNext.addEventListener('click',function(){
+  if(qInput.value.trim().length===0)return;
+  currentQuestion=qInput.value.trim();
+  document.getElementById('showQ').textContent=currentQuestion;
+  showPage('page-method');
+});
+
+function selectMethod(method){
+  currentMethod=method;
+  showPage('page-animation');
+  document.getElementById('progressFill').style.width='0%';
+  document.getElementById('interpretBtnWrap').classList.remove('show');
+  document.getElementById('animArea').innerHTML='';
+  // Start animation after page transition
+  setTimeout(function(){
+    try{
+      if(method==='meihua')runMeihua();
+      else runLiuyao();
+    }catch(e){
+      document.getElementById('animArea').innerHTML='<p style="color:var(--red2);text-align:center">起卦出错：'+e.message+'</p>';
+      console.error('Divination error:',e);
+    }
+  },600);
+}
+
+// ===== MEIHUA ANIMATION =====
+function runMeihua(){
+  var area=document.getElementById('animArea');
+  var fill=document.getElementById('progressFill');
+  document.getElementById('animTitle').textContent='梅花易数 · 时间起卦';
+
+  var now=new Date();
+  var lunar=solarToLunar(now.getFullYear(),now.getMonth()+1,now.getDate());
+  var yearGZ=lunarYearGZ(lunar.year);
+  var yearZhi=getYearZhi(lunar.year);
+  var hourZhi=getHourZhi(now.getHours());
+  var yearNum=yearZhi+1,month=lunar.month,day=lunar.day,hourNum=hourZhi+1;
+  var upperSum=yearNum+month+day,lowerSum=upperSum+hourNum;
+  var upperIdx=upperSum%8;if(!upperIdx)upperIdx=8;upperIdx-=1;
+  var lowerIdx=lowerSum%8;if(!lowerIdx)lowerIdx=8;lowerIdx-=1;
+  var moving=lowerSum%6;if(!moving)moving=6;
+  var upperTri=TRIGRAMS[upperIdx],lowerTri=TRIGRAMS[lowerIdx];
+  var hex=getHex(upperIdx,lowerIdx);
+  var lines=getLines(hex);
+
+  var steps=[];
+  steps.push('<div class="calc-step" id="ms1"><p style="margin-bottom:6px">取当前电脑时间，转换为农历：</p><div class="formula">公历 '+now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日 '+now.getHours()+':'+String(now.getMinutes()).padStart(2,'0')+'</div><div class="formula">农历 <span class="hl">'+yearGZ+'年 '+MONTH_CN[lunar.month-1]+'月'+DAY_CN[lunar.day-1]+'</span></div><div class="formula">时辰 <span class="hl">'+SHICHEN[hourZhi]+'时</span>（'+SHICHEN_DETAIL[hourZhi]+'）</div></div>');
+  steps.push('<div class="calc-step" id="ms2"><p style="margin-bottom:6px">提取数值：年支序数、农历月、日、时辰序数</p><div class="formula">年支 <span class="hl">'+DZ[yearZhi]+'</span> = '+yearNum+'，月 = <span class="hl">'+month+'</span>，日 = <span class="hl">'+day+'</span>，时支 <span class="hl">'+SHICHEN[hourZhi]+'</span> = '+hourNum+'</div></div>');
+  steps.push('<div class="calc-step highlight" id="ms3"><p style="margin-bottom:6px">求上卦（年月日之和 ÷ 8 取余）：</p><div class="formula">（'+yearNum+' + '+month+' + '+day+'）= '+upperSum+'</div><div class="formula">'+upperSum+' ÷ 8 = '+Math.floor(upperSum/8)+' …… 余 <span class="hl">'+(upperSum%8||8)+'</span></div><div class="trigram-reveal">'+upperTri.symbol+'</div><div class="formula" style="text-align:center">上卦为 <span class="hl">'+upperTri.name+'（'+upperTri.nature+'）</span></div></div>');
+  steps.push('<div class="calc-step highlight" id="ms4"><p style="margin-bottom:6px">求下卦（年月日时之和 ÷ 8 取余）：</p><div class="formula">（'+yearNum+' + '+month+' + '+day+' + '+hourNum+'）= '+lowerSum+'</div><div class="formula">'+lowerSum+' ÷ 8 = '+Math.floor(lowerSum/8)+' …… 余 <span class="hl">'+(lowerSum%8||8)+'</span></div><div class="trigram-reveal">'+lowerTri.symbol+'</div><div class="formula" style="text-align:center">下卦为 <span class="hl">'+lowerTri.name+'（'+lowerTri.nature+'）</span></div></div>');
+  steps.push('<div class="calc-step" id="ms5"><p style="margin-bottom:6px">求动爻（总数 ÷ 6 取余）：</p><div class="formula">'+lowerSum+' ÷ 6 = '+Math.floor(lowerSum/6)+' …… 余 <span class="hl">'+(lowerSum%6||6)+'</span></div><div class="formula" style="text-align:center;margin-top:8px">第 <span class="hl">'+moving+'</span> 爻发动</div></div>');
+  steps.push('<div class="calc-step highlight" id="ms6"><div class="hex-result">得卦：'+upperTri.name+lowerTri.name+' · '+hex.name+'</div>'+renderHex(lines,[moving])+'<p style="text-align:center;font-size:.8em;color:var(--text2);margin-top:8px">上'+upperTri.symbol+upperTri.name+'（'+upperTri.nature+'/'+upperTri.wuxing+'） 下'+lowerTri.symbol+lowerTri.name+'（'+lowerTri.nature+'/'+lowerTri.wuxing+'）</p><p style="text-align:center;font-size:.8em;color:var(--red2)">第'+moving+'爻动（红色标记）</p></div>');
+
+  area.innerHTML='<div style="max-width:600px;margin:0 auto">'+steps.join('')+'</div>';
+
+  var total=steps.length,shown=0;
+  function showNext(){
+    shown++;
+    var el=document.getElementById('ms'+shown);
+    if(el)el.classList.add('show');
+    fill.style.width=(shown/total*100)+'%';
+    if(shown<total){setTimeout(showNext,900)}
+    else{
+      // Animation complete - compute result and show button
+      var tiGang,yongGang;
+      if(moving<=3){tiGang=upperTri;yongGang=lowerTri}else{tiGang=lowerTri;yongGang=upperTri}
+      var mutual=getMutual(hex),changed=getChanged(hex,moving);
+      currentResult={method:'meihua',hex:hex,mutual:mutual,changed:changed,moving:moving,
+        upper:upperTri,lower:lowerTri,tiGang:tiGang,yongGang:yongGang,
+        lunar:lunar,yearGZ:yearGZ,yearZhi:yearZhi,hour:SHICHEN[hourZhi],hourIdx:hourZhi,
+        lines:lines};
+      setTimeout(function(){document.getElementById('interpretBtnWrap').classList.add('show')},500);
+    }
+  }
+  setTimeout(showNext,500);
+}
+
+// ===== LIUYAO ANIMATION =====
+function runLiuyao(){
+  var area=document.getElementById('animArea');
+  var fill=document.getElementById('progressFill');
+  document.getElementById('animTitle').textContent='六爻神卦 · 铜钱起卦';
+
+  var lines=[],movingArr=[],tosses=[];
+  var html='<div style="text-align:center;margin-bottom:20px;color:var(--text2)">静心凝神…默念所问之事</div>';
+  html+='<div id="coinArea" style="min-height:80px;text-align:center;margin:20px 0"></div>';
+  html+='<div id="lineBuild" style="margin-top:20px"></div>';
+  area.innerHTML=html;
+  var coinArea=document.getElementById('coinArea');
+  var lineBuild=document.getElementById('lineBuild');
+  var yaoNames=['初','二','三','四','五','上'];
+  var round=0;
+
+  function nextRound(){
+    if(round>=6){finishLiuyao();return}
+    var i=round;
+    // 3 flipping animations
+    var flipCount=0;
+    function doFlip(){
+      var r1=Math.random()<.5,r2=Math.random()<.5,r3=Math.random()<.5;
+      coinArea.innerHTML='<div class="coin flipping '+(r1?'heads':'tails')+'">'+(r1?'字':'背')+'</div><div class="coin flipping '+(r2?'heads':'tails')+'">'+(r2?'字':'背')+'</div><div class="coin flipping '+(r3?'heads':'tails')+'">'+(r3?'字':'背')+'</div>';
+      flipCount++;
+      if(flipCount<3)setTimeout(doFlip,500);
+      else showResult();
+    }
+    function showResult(){
+      var fc1=Math.random()<.5?3:2,fc2=Math.random()<.5?3:2,fc3=Math.random()<.5?3:2;
+      var sum=fc1+fc2+fc3;tosses.push(sum);
+      var lineVal,isMoving=false;
+      if(sum===6){lineVal=0;isMoving=true}else if(sum===7){lineVal=1}else if(sum===8){lineVal=0}else{lineVal=1;isMoving=true}
+      lines.push(lineVal);if(isMoving)movingArr.push(i+1);
+      coinArea.innerHTML='<div class="coin '+(fc1===3?'heads':'tails')+'">'+(fc1===3?'字':'背')+'</div><div class="coin '+(fc2===3?'heads':'tails')+'">'+(fc2===3?'字':'背')+'</div><div class="coin '+(fc3===3?'heads':'tails')+'">'+(fc3===3?'字':'背')+'</div><p style="color:var(--text2);margin-top:10px;font-size:.85em">第'+(i+1)+'爻：'+(sum===6?'老阴（动）':sum===7?'少阳':sum===8?'少阴':'老阳（动）')+' = '+sum+'</p>';
+      var yT=lineVal?'九':'六';
+      var lh='<div class="hex-line '+(lineVal?'yang':'yin')+' '+(isMoving?'changing':'')+'" style="width:120px;height:8px;margin:4px auto;opacity:0;transition:opacity .5s" id="ll'+i+'">';
+      if(lineVal)lh+='<div class="seg" style="flex:1;background:var(--gold);border-radius:2px"></div>';
+      else lh+='<div class="seg" style="flex:1;background:var(--gold);border-radius:2px"></div><div class="seg" style="flex:1;background:var(--gold);border-radius:2px"></div>';
+      lh+='</div><div style="text-align:center;font-size:.75em;color:'+(isMoving?'var(--red2)':'var(--text2)')+';opacity:0;transition:opacity .5s" id="lt'+i+'">'+yaoNames[i]+yT+(isMoving?' ◯':'')+'</div>';
+      lineBuild.innerHTML=lh+lineBuild.innerHTML;
+      setTimeout(function(){
+        document.getElementById('ll'+i).style.opacity='1';
+        document.getElementById('lt'+i).style.opacity='1';
+        fill.style.width=((i+1)/6*100)+'%';
+        round++;
+        setTimeout(nextRound,500);
+      },300);
+    }
+    doFlip();
+  }
+
+  function finishLiuyao(){
+    var lt=linesToTri(lines[0],lines[1],lines[2]);
+    var ut=linesToTri(lines[3],lines[4],lines[5]);
+    var hex=getHex(ut.index,lt.index);
+    var mutual=getMutual(hex);
+    var changed=movingArr.length>0?getChangedMulti(hex,movingArr):null;
+    currentResult={method:'liuyao',hex:hex,mutual:mutual,changed:changed,movingLines:movingArr,tosses:tosses,lines:lines,upper:ut,lower:lt};
+    setTimeout(function(){document.getElementById('interpretBtnWrap').classList.add('show')},500);
+  }
+  nextRound();
+}
+
+// ===== REQUEST AI INTERPRETATION =====
+function requestInterpretation(){
+  if(!currentResult){console.error('No currentResult');return;}
+  var d=currentResult;
+  var btn=document.getElementById('btnInterpret');
+  btn.disabled=true;
+  btn.textContent='正在解卦…';
+
+  try{
+  // Build data for server
+  var data={
+    method:d.method,
+    question:currentQuestion,
+    hexName:d.hex.name,hexGuaCi:d.hex.guaCi,hexXiang:d.hex.xiang,
+    mutualName:d.mutual?d.mutual.name:'',mutualGuaCi:d.mutual?d.mutual.guaCi:'',mutualXiang:d.mutual?d.mutual.xiang:'',
+    mutualUpperWuxing:d.mutual&&TRIGRAMS[d.mutual.upper]?TRIGRAMS[d.mutual.upper].wuxing:'',
+    mutualLowerWuxing:d.mutual&&TRIGRAMS[d.mutual.lower]?TRIGRAMS[d.mutual.lower].wuxing:'',
+    changedName:d.changed?d.changed.name:'',changedGuaCi:d.changed?d.changed.guaCi:'',changedXiang:d.changed?d.changed.xiang:'',
+    changedUpperWuxing:d.changed&&TRIGRAMS[d.changed.upper]?TRIGRAMS[d.changed.upper].wuxing:'',
+    changedLowerWuxing:d.changed&&TRIGRAMS[d.changed.lower]?TRIGRAMS[d.changed.lower].wuxing:''
+  };
+
+  if(d.method==='meihua'){
+    data.moving=d.moving;
+    data.upperName=d.upper.name;data.upperNature=d.upper.nature;data.upperWuxing=d.upper.wuxing;
+    data.lowerName=d.lower.name;data.lowerNature=d.lower.nature;data.lowerWuxing=d.lower.wuxing;
+    data.tiGangName=d.tiGang.name;data.tiGangWuxing=d.tiGang.wuxing;
+    data.yongGangName=d.yongGang.name;data.yongGangWuxing=d.yongGang.wuxing;
+    data.tiYongRelation=wxRel(d.tiGang.wuxing,d.yongGang.wuxing);
+    data.lunarInfo=d.yearGZ+'年 '+MONTH_CN[d.lunar.month-1]+'月'+DAY_CN[d.lunar.day-1]+' '+d.hour+'时';
+    data.lunarMonth=d.lunar.month;
+    console.log('Meihua data:',data);
+  }else{
+    data.movingLines=d.movingLines;
+    data.lines=d.lines;
+    data.movingYaoTexts=d.movingLines.map(function(m){return d.hex.yao[m-1]});
+    var yaoNames=['初','二','三','四','五','上'];
+    data.linesDesc=d.lines.map(function(l,i){return yaoNames[i]+(l?'九':'六')+(d.movingLines.indexOf(i+1)>=0?'（动）':'')}).join('、');
+    console.log('Liuyao data:',data);
+  }
+
+  // Call server API
+  fetch('/api/interpret',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(data)
+  })
+  .then(function(r){return r.json()})
+  .then(function(result){
+    console.log('Server response:',result);
+    showInterpretation(d,result.interpretation,result.source);
+  })
+  .catch(function(err){
+    console.error('API error:',err);
+    showInterpretation(d,'解卦服务暂时不可用，请稍后重试。\n\n错误信息：'+err.message,'error');
+  });
+  }catch(e){
+    console.error('Error building request:',e);
+    btn.disabled=false;
+    btn.textContent='开始解卦';
+    alert('解卦出错：'+e.message+'\n\n请查看浏览器控制台获取详细信息。');
+  }
+}
+
+function showInterpretation(d,aiText,source){
+  try{
+  var content=document.getElementById('resultContent');
+  var title=document.getElementById('resultTitle');
+  var html='';
+
+  // Question
+  html+='<div class="result-block"><h4>所占之事</h4><p>'+currentQuestion+'</p></div>';
+
+  // Hexagram display
+  html+='<div style="display:flex;justify-content:center;gap:40px;flex-wrap:wrap;margin:25px 0">';
+  var mainLines=getLines(d.hex);
+  var movs=d.method==='meihua'?[d.moving]:d.movingLines;
+  html+='<div class="hex-group"><div class="hex-group-title">本卦</div><div class="hex-name">'+d.hex.name+'</div>'+renderHex(mainLines,movs)+'<div class="hex-label">'+TRIGRAMS[d.upper.index].symbol+TRIGRAMS[d.upper.index].name+'（'+TRIGRAMS[d.upper.index].nature+'）上<br>'+TRIGRAMS[d.lower.index].symbol+TRIGRAMS[d.lower.index].name+'（'+TRIGRAMS[d.lower.index].nature+'）下</div></div>';
+  if(d.mutual){
+    var mutualLines=getLines(d.mutual);
+    html+='<div class="hex-group"><div class="hex-group-title">互卦</div><div class="hex-name">'+d.mutual.name+'</div>'+renderHex(mutualLines,[],true)+'<div class="hex-label">'+TRIGRAMS[d.mutual.upper].symbol+TRIGRAMS[d.mutual.upper].name+'上<br>'+TRIGRAMS[d.mutual.lower].symbol+TRIGRAMS[d.mutual.lower].name+'下</div></div>';
+  }
+  if(d.changed){var changedLines=getLines(d.changed);html+='<div class="hex-group"><div class="hex-group-title">变卦</div><div class="hex-name">'+d.changed.name+'</div>'+renderHex(changedLines,[],true)+'<div class="hex-label">'+TRIGRAMS[d.changed.upper].symbol+TRIGRAMS[d.changed.upper].name+'上<br>'+TRIGRAMS[d.changed.lower].symbol+TRIGRAMS[d.changed.lower].name+'下</div></div>'}
+  html+='</div>';
+
+  // Method-specific info
+  if(d.method==='meihua'){
+    html+='<div class="result-block"><h4>起卦信息</h4><div class="divination-info"><div class="info-item"><div class="info-label">起卦时间</div><div class="info-value">'+d.yearGZ+'年 '+MONTH_CN[d.lunar.month-1]+'月'+DAY_CN[d.lunar.day-1]+' '+d.hour+'时</div></div><div class="info-item"><div class="info-label">动爻</div><div class="info-value">第'+d.moving+'</div></div><div class="info-item"><div class="info-label">体卦</div><div class="info-value">'+d.tiGang.symbol+d.tiGang.name+'（'+d.tiGang.nature+'）'+wxTag(d.tiGang.wuxing)+'</div></div><div class="info-item"><div class="info-label">用卦</div><div class="info-value">'+d.yongGang.symbol+d.yongGang.name+'（'+d.yongGang.nature+'）'+wxTag(d.yongGang.wuxing)+'</div></div></div><table class="wuxing-table"><tr><td>体卦五行</td><td>'+wxTag(d.tiGang.wuxing)+' '+d.tiGang.wuxing+'</td></tr><tr><td>用卦五行</td><td>'+wxTag(d.yongGang.wuxing)+' '+d.yongGang.wuxing+'</td></tr><tr><td>体用关系</td><td>'+wxRel(d.tiGang.wuxing,d.yongGang.wuxing)+'</td></tr><tr><td>互卦</td><td>'+(d.mutual?d.mutual.name:'无')+'</td></tr><tr><td>变卦</td><td>'+(d.changed?d.changed.name:'无')+'</td></tr></table></div>';
+  }else{
+    var yaoNames=['初','二','三','四','五','上'];
+    html+='<div class="result-block"><h4>动爻信息</h4><div class="yao-list">';
+    if(d.movingLines.length===0)html+='<p style="color:var(--text2)">此卦无动爻</p>';
+    else d.movingLines.forEach(function(m){var yT=d.lines[m-1]?'九':'六';html+='<div class="yao-item moving"><div class="yao-label">'+yaoNames[m-1]+yT+'（第'+m+'爻）动</div><div class="yao-text">「'+d.hex.yao[m-1]+'」</div></div>'});
+    html+='</div></div>';
+  }
+
+  // Classical texts
+  html+='<div class="result-block"><h4>卦辞爻辞</h4>';
+  html+='<div class="classical"><p><b>【'+d.hex.name+'卦 · 卦辞】</b></p><p>'+d.hex.guaCi+'</p><p style="margin-top:8px"><b>象曰：</b>'+d.hex.xiang+'</p></div>';
+  if(d.method==='meihua'){
+    if(d.mutual)html+='<div class="classical" style="margin-top:10px"><p><b>【互卦 · '+d.mutual.name+'】</b></p><p>'+d.mutual.guaCi+'</p><p style="margin-top:5px"><b>象曰：</b>'+d.mutual.xiang+'</p></div>';
+    if(d.changed)html+='<div class="classical" style="margin-top:10px"><p><b>【变卦 · '+d.changed.name+'】</b></p><p>'+d.changed.guaCi+'</p><p style="margin-top:5px"><b>象曰：</b>'+d.changed.xiang+'</p></div>';
+  }else{
+    if(d.movingLines.length>0){d.movingLines.forEach(function(m){var yT=d.lines[m-1]?'九':'六';html+='<div class="classical" style="margin-top:8px"><p><b>【'+yaoNames[m-1]+yT+' · 爻辞】</b></p><p>'+d.hex.yao[m-1]+'</p></div>'})}
+    if(d.changed)html+='<div class="classical" style="margin-top:10px"><p><b>【变卦 · '+d.changed.name+'】</b></p><p>'+d.changed.guaCi+'</p><p style="margin-top:5px"><b>象曰：</b>'+d.changed.xiang+'</p></div>';
+  }
+  html+='</div>';
+
+  // Interpretation - convert newlines to HTML
+  var formattedText=aiText.replace(/\n/g,'<br>');
+  html+='<div class="result-block"><h4>解卦分析'+(source==='ai'?' <span style="font-size:.7em;color:var(--text2)">（AI生成）</span>':'')+'</h4><div class="ai-text" style="white-space:pre-wrap;line-height:1.8">'+formattedText+'</div></div>';
+
+  content.innerHTML=html;
+  title.textContent=(d.method==='meihua'?'梅花易数':'六爻神卦')+' · 卦象解读';
+  showPage('page-interpret');
+
+  // Reset button
+  var btn=document.getElementById('btnInterpret');
+  btn.disabled=false;
+  btn.textContent='开始解卦';
+  }catch(e){
+    console.error('Error in showInterpretation:',e);
+    alert('显示解卦结果出错：'+e.message);
+    var btn=document.getElementById('btnInterpret');
+    btn.disabled=false;
+    btn.textContent='开始解卦';
+  }
+}
+
+function restart(){
+  qInput.value='';btnNext.disabled=true;
+  currentQuestion='';currentMethod='';currentResult=null;
+  document.getElementById('progressFill').style.width='0';
+  document.getElementById('interpretBtnWrap').classList.remove('show');
+  document.getElementById('btnInterpret').textContent='开始解卦';
+  document.getElementById('btnInterpret').disabled=false;
+  showPage('page-question');
+}
+</script>
+</body>
+</html>
