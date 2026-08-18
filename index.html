@@ -324,8 +324,8 @@ function getChanged(hex,m){var ls=getLines(hex);ls[m-1]=ls[m-1]?0:1;return getHe
 function getChangedMulti(hex,ms){var ls=getLines(hex);for(var i=0;i<ms.length;i++)ls[ms[i]-1]=ls[ms[i]-1]?0:1;return getHexById(linesToHexIdx(ls)+1)}
 
 // ===== WUXING =====
-var WX=['金','水','木','火','土'];
-function wxRel(a,b){if(a===b)return'比和';var ai=WX.indexOf(a),bi=WX.indexOf(b),d=(bi-ai+5)%5;if(d===1)return a+'生'+b;if(d===2)return a+'克'+b;if(d===3)return b+'生'+a;if(d===4)return b+'克'+a;return'比和'}
+var WX=['木','火','土','金','水'];
+function wxRel(a,b){if(a===b)return'比和';var ai=WX.indexOf(a),bi=WX.indexOf(b),d=(bi-ai+5)%5;if(d===1)return a+'生'+b;if(d===2)return a+'克'+b;if(d===3)return b+'克'+a;if(d===4)return b+'生'+a;return'比和'}
 function wxTag(w){var c={'金':'metal','木':'wood','水':'water','火':'fire','土':'earth'};return'<span class="tag tag-'+c[w]+'">'+w+'</span>'}
 
 // ===== RENDER HEX =====
@@ -527,6 +527,7 @@ function requestInterpretation(){
     data.movingLines=d.movingLines;
     data.lines=d.lines;
     data.movingYaoTexts=d.movingLines.map(function(m){return d.hex.yao[m-1]});
+    data.allYaoTexts=d.hex.yao;
     var yaoNames=['初','二','三','四','五','上'];
     data.linesDesc=d.lines.map(function(l,i){return yaoNames[i]+(l?'九':'六')+(d.movingLines.indexOf(i+1)>=0?'（动）':'')}).join('、');
     console.log('Liuyao data:',data);
@@ -578,30 +579,12 @@ function showInterpretation(d,aiText,source){
 
   // Method-specific info
   if(d.method==='meihua'){
-    html+='<div class="result-block"><h4>起卦信息</h4><div class="divination-info"><div class="info-item"><div class="info-label">起卦时间</div><div class="info-value">'+d.yearGZ+'年 '+MONTH_CN[d.lunar.month-1]+'月'+DAY_CN[d.lunar.day-1]+' '+d.hour+'时</div></div><div class="info-item"><div class="info-label">动爻</div><div class="info-value">第'+d.moving+'</div></div><div class="info-item"><div class="info-label">体卦</div><div class="info-value">'+d.tiGang.symbol+d.tiGang.name+'（'+d.tiGang.nature+'）'+wxTag(d.tiGang.wuxing)+'</div></div><div class="info-item"><div class="info-label">用卦</div><div class="info-value">'+d.yongGang.symbol+d.yongGang.name+'（'+d.yongGang.nature+'）'+wxTag(d.yongGang.wuxing)+'</div></div></div><table class="wuxing-table"><tr><td>体卦五行</td><td>'+wxTag(d.tiGang.wuxing)+' '+d.tiGang.wuxing+'</td></tr><tr><td>用卦五行</td><td>'+wxTag(d.yongGang.wuxing)+' '+d.yongGang.wuxing+'</td></tr><tr><td>体用关系</td><td>'+wxRel(d.tiGang.wuxing,d.yongGang.wuxing)+'</td></tr><tr><td>互卦</td><td>'+(d.mutual?d.mutual.name:'无')+'</td></tr><tr><td>变卦</td><td>'+(d.changed?d.changed.name:'无')+'</td></tr></table></div>';
-  }else{
-    var yaoNames=['初','二','三','四','五','上'];
-    html+='<div class="result-block"><h4>动爻信息</h4><div class="yao-list">';
-    if(d.movingLines.length===0)html+='<p style="color:var(--text2)">此卦无动爻</p>';
-    else d.movingLines.forEach(function(m){var yT=d.lines[m-1]?'九':'六';html+='<div class="yao-item moving"><div class="yao-label">'+yaoNames[m-1]+yT+'（第'+m+'爻）动</div><div class="yao-text">「'+d.hex.yao[m-1]+'」</div></div>'});
-    html+='</div></div>';
+    html+='<div class="result-block"><h4>起卦信息</h4><div class="divination-info"><div class="info-item"><div class="info-label">起卦时间</div><div class="info-value">'+d.yearGZ+'年 '+MONTH_CN[d.lunar.month-1]+'月'+DAY_CN[d.lunar.day-1]+' '+d.hour+'时</div></div><div class="info-item"><div class="info-label">动爻</div><div class="info-value">第'+d.moving+'爻</div></div><div class="info-item"><div class="info-label">体卦</div><div class="info-value">'+d.tiGang.symbol+d.tiGang.name+'（'+d.tiGang.nature+'）'+wxTag(d.tiGang.wuxing)+'</div></div><div class="info-item"><div class="info-label">用卦</div><div class="info-value">'+d.yongGang.symbol+d.yongGang.name+'（'+d.yongGang.nature+'）'+wxTag(d.yongGang.wuxing)+'</div></div></div></div>';
   }
-
-  // Classical texts
-  html+='<div class="result-block"><h4>卦辞爻辞</h4>';
-  html+='<div class="classical"><p><b>【'+d.hex.name+'卦 · 卦辞】</b></p><p>'+d.hex.guaCi+'</p><p style="margin-top:8px"><b>象曰：</b>'+d.hex.xiang+'</p></div>';
-  if(d.method==='meihua'){
-    if(d.mutual)html+='<div class="classical" style="margin-top:10px"><p><b>【互卦 · '+d.mutual.name+'】</b></p><p>'+d.mutual.guaCi+'</p><p style="margin-top:5px"><b>象曰：</b>'+d.mutual.xiang+'</p></div>';
-    if(d.changed)html+='<div class="classical" style="margin-top:10px"><p><b>【变卦 · '+d.changed.name+'】</b></p><p>'+d.changed.guaCi+'</p><p style="margin-top:5px"><b>象曰：</b>'+d.changed.xiang+'</p></div>';
-  }else{
-    if(d.movingLines.length>0){d.movingLines.forEach(function(m){var yT=d.lines[m-1]?'九':'六';html+='<div class="classical" style="margin-top:8px"><p><b>【'+yaoNames[m-1]+yT+' · 爻辞】</b></p><p>'+d.hex.yao[m-1]+'</p></div>'})}
-    if(d.changed)html+='<div class="classical" style="margin-top:10px"><p><b>【变卦 · '+d.changed.name+'】</b></p><p>'+d.changed.guaCi+'</p><p style="margin-top:5px"><b>象曰：</b>'+d.changed.xiang+'</p></div>';
-  }
-  html+='</div>';
 
   // Interpretation - convert newlines to HTML
   var formattedText=aiText.replace(/\n/g,'<br>');
-  html+='<div class="result-block"><h4>解卦分析'+(source==='ai'?' <span style="font-size:.7em;color:var(--text2)">（AI生成）</span>':'')+'</h4><div class="ai-text" style="white-space:pre-wrap;line-height:1.8">'+formattedText+'</div></div>';
+  html+='<div class="result-block"><h4>卦象解读'+(source==='ai'?' <span style="font-size:.7em;color:var(--text2)">（AI 生成）</span>':'')+'</h4><div class="ai-text" style="white-space:pre-wrap;line-height:1.8">'+formattedText+'</div></div>';
 
   content.innerHTML=html;
   title.textContent=(d.method==='meihua'?'梅花易数':'六爻神卦')+' · 卦象解读';
